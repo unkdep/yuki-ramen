@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>雪 YUKI RAMEN — Autêntico Ramen Japonês</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&family=Noto+Serif+JP:wght@300;400;700&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+:root{
+  --ink:#0a0806;--ink2:#131009;--paper:#f5f0e8;--paper2:#ede8dc;
+  --red:#c0392b;--red2:#e74c3c;--gold:#c9a84c;--gold2:#e8c96a;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{background:var(--ink);color:var(--paper);font-family:'DM Sans',sans-serif;overflow-x:hidden;cursor:none;}
+
+#cursor{position:fixed;width:10px;height:10px;border-radius:50%;background:var(--red);pointer-events:none;z-index:9999;transform:translate(-50%,-50%);mix-blend-mode:difference;}
+#cursor-ring{position:fixed;width:36px;height:36px;border-radius:50%;border:1px solid rgba(192,57,43,0.5);pointer-events:none;z-index:9998;transform:translate(-50%,-50%);transition:all 0.15s ease;}
+@media(max-width:768px){#cursor,#cursor-ring{display:none;}body{cursor:auto;}}
+
+#steam-canvas{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0.5;}
+body::before{content:'';position:fixed;inset:0;z-index:2;pointer-events:none;opacity:0.25;
+background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");}
+
+/* ── NAV ── */
+nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:1.2rem clamp(1.2rem,5vw,4rem);display:flex;align-items:center;justify-content:space-between;transition:background 0.4s;}
+nav.scrolled{background:rgba(10,8,6,0.94);backdrop-filter:blur(20px);border-bottom:1px solid rgba(245,240,232,0.06);}
+.nav-logo{font-family:'Shippori Mincho',serif;font-size:1.2rem;letter-spacing:0.12em;display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--paper);}
+.nav-logo .kanji{color:var(--red);font-size:1.6rem;line-height:1;animation:kanjiPulse 3s ease-in-out infinite;}
+@keyframes kanjiPulse{0%,100%{text-shadow:0 0 0 rgba(192,57,43,0);}50%{text-shadow:0 0 18px rgba(192,57,43,0.6);}}
+.nav-links{display:flex;gap:2rem;list-style:none;}
+.nav-links a{font-size:0.7rem;letter-spacing:0.24em;text-transform:uppercase;color:rgba(245,240,232,0.5);text-decoration:none;transition:color 0.2s;position:relative;}
+.nav-links a::after{content:'';position:absolute;bottom:-4px;left:0;width:0;height:1px;background:var(--red);transition:width 0.3s;}
+.nav-links a:hover{color:var(--paper);}
+.nav-links a:hover::after{width:100%;}
+.nav-cta{font-family:'Shippori Mincho',serif;font-size:0.75rem;letter-spacing:0.18em;padding:9px 20px;border:1px solid var(--red);color:var(--red);background:transparent;cursor:none;transition:all 0.25s;}
+.nav-cta:hover{background:var(--red);color:var(--paper);}
+.nav-burger{display:none;flex-direction:column;gap:5px;background:none;border:none;cursor:pointer;padding:4px;}
+.nav-burger span{display:block;width:24px;height:1.5px;background:var(--paper);transition:all 0.3s;}
+.nav-mobile{display:none;position:fixed;inset:0;background:rgba(10,8,6,0.98);z-index:99;flex-direction:column;align-items:center;justify-content:center;gap:2.5rem;}
+.nav-mobile.open{display:flex;}
+.nav-mobile a{font-family:'Shippori Mincho',serif;font-size:1.8rem;letter-spacing:0.15em;color:var(--paper);text-decoration:none;opacity:0;transform:translateY(20px);animation:mobileNavIn 0.4s forwards;}
+.nav-mobile a:nth-child(1){animation-delay:0.05s;}
+.nav-mobile a:nth-child(2){animation-delay:0.1s;}
+.nav-mobile a:nth-child(3){animation-delay:0.15s;}
+.nav-mobile a:nth-child(4){animation-delay:0.2s;}
+.nav-mobile a:nth-child(5){animation-delay:0.25s;}
+@keyframes mobileNavIn{to{opacity:1;transform:translateY(0);}}
+.nav-close{position:absolute;top:1.5rem;right:1.5rem;background:none;border:none;color:var(--paper);font-size:1.8rem;cursor:pointer;}
+
+/* ── HERO ── */
+#hero{min-height:100vh;position:relative;z-index:3;display:grid;grid-template-columns:1fr 1fr;align-items:center;padding:0 clamp(1.2rem,5vw,5rem);gap:2rem;overflow:hidden;}
+.hero-bg-kanji{position:absolute;right:-2vw;top:50%;transform:translateY(-50%);font-family:'Noto Serif JP',serif;font-size:clamp(14rem,26vw,34rem);color:rgba(245,240,232,0.022);line-height:1;pointer-events:none;font-weight:700;user-select:none;animation:floatK 9s ease-in-out infinite;}
+@keyframes floatK{0%,100%{transform:translateY(-50%);}50%{transform:translateY(-52%) translateX(-1rem);}}
+.hero-left{position:relative;z-index:2;padding-top:4rem;}
+.hero-tag{font-size:0.67rem;letter-spacing:0.32em;text-transform:uppercase;color:var(--gold);margin-bottom:1.8rem;display:flex;align-items:center;gap:10px;opacity:0;animation:fadeUp 0.8s 0.3s forwards;}
+.hero-tag::before{content:'';width:32px;height:1px;background:var(--gold);}
+.hero-title{font-family:'Shippori Mincho',serif;font-size:clamp(3rem,9vw,7.5rem);font-weight:800;line-height:0.9;letter-spacing:-0.02em;margin-bottom:1rem;opacity:0;animation:fadeUp 0.9s 0.5s forwards;}
+.hero-title em{display:block;font-style:normal;color:transparent;-webkit-text-stroke:1px var(--red);font-size:0.7em;}
+.hero-jp{font-family:'Noto Serif JP',serif;font-size:clamp(0.85rem,2vw,1.2rem);color:rgba(245,240,232,0.3);letter-spacing:0.35em;margin-bottom:1.8rem;opacity:0;animation:fadeUp 0.9s 0.65s forwards;}
+.hero-desc{max-width:400px;line-height:1.95;color:rgba(245,240,232,0.55);font-size:0.95rem;font-weight:300;margin-bottom:2.5rem;opacity:0;animation:fadeUp 0.9s 0.8s forwards;}
+.hero-btns{display:flex;gap:14px;flex-wrap:wrap;opacity:0;animation:fadeUp 0.9s 0.95s forwards;}
+.btn-primary{font-family:'Shippori Mincho',serif;font-size:0.82rem;letter-spacing:0.2em;padding:15px 36px;background:var(--red);color:var(--paper);border:none;cursor:none;transition:all 0.25s;position:relative;overflow:hidden;}
+.btn-primary::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,transparent 40%,rgba(255,255,255,0.12) 50%,transparent 60%);transform:translateX(-100%);transition:transform 0.45s;}
+.btn-primary:hover::after{transform:translateX(100%);}
+.btn-primary:hover{background:#a93226;transform:translateY(-2px);box-shadow:0 8px 32px rgba(192,57,43,0.4);}
+.btn-secondary{font-family:'Shippori Mincho',serif;font-size:0.82rem;letter-spacing:0.2em;padding:14px 34px;background:transparent;color:var(--paper);border:1px solid rgba(245,240,232,0.2);cursor:none;transition:all 0.25s;}
+.btn-secondary:hover{border-color:var(--paper);transform:translateY(-2px);}
+@media(max-width:768px){.btn-primary,.btn-secondary{cursor:pointer;}}
+
+/* ── THREE.JS BOWL ── */
+.hero-right{position:relative;z-index:2;display:flex;justify-content:center;align-items:center;padding-top:3rem;}
+#bowl-canvas-wrap{position:relative;width:clamp(260px,42vw,520px);height:clamp(260px,42vw,520px);}
+#bowl-3d{width:100%!important;height:100%!important;display:block;background:transparent!important;}
+.bowl-glow-ring{position:absolute;inset:-20px;border-radius:50%;background:radial-gradient(ellipse at 50% 60%,rgba(192,57,43,0.14) 0%,transparent 70%);pointer-events:none;animation:glowPulse 2.5s ease-in-out infinite;}
+.bowl-glow-ring2{position:absolute;inset:-50px;border-radius:50%;border:1px solid rgba(201,168,76,0.12);pointer-events:none;animation:pulseRing 4s ease-in-out infinite;}
+.bowl-glow-ring3{position:absolute;inset:-85px;border-radius:50%;border:1px solid rgba(201,168,76,0.05);pointer-events:none;animation:pulseRing 4s ease-in-out 1.3s infinite;}
+@keyframes glowPulse{0%,100%{opacity:0.5;}50%{opacity:1;}}
+@keyframes pulseRing{0%,100%{opacity:0.7;transform:scale(1);}50%{opacity:0.15;transform:scale(1.05);}}
+
+.hero-stats{position:absolute;bottom:6%;left:clamp(1.2rem,5vw,5rem);display:flex;gap:clamp(1.2rem,3vw,3rem);z-index:3;opacity:0;animation:fadeUp 0.9s 1.2s forwards;flex-wrap:wrap;}
+.stat-item{display:flex;flex-direction:column;gap:4px;}
+.stat-num{font-family:'Shippori Mincho',serif;font-size:clamp(1.2rem,3vw,2rem);font-weight:700;color:var(--paper);}
+.stat-num span{color:var(--red);}
+.stat-label{font-size:0.62rem;letter-spacing:0.22em;text-transform:uppercase;color:rgba(245,240,232,0.4);}
+.stat-divider{width:1px;background:rgba(245,240,232,0.08);height:36px;align-self:center;}
+.scroll-hint{position:absolute;bottom:4%;right:clamp(1.2rem,5vw,5rem);display:flex;flex-direction:column;align-items:center;gap:8px;z-index:3;opacity:0;animation:fadeUp 1s 1.5s forwards;}
+.scroll-line{width:1px;height:44px;background:linear-gradient(to bottom,transparent,var(--red),transparent);animation:scrollPulse 2s ease-in-out infinite;}
+@keyframes scrollPulse{0%,100%{opacity:0.3;}50%{opacity:1;}}
+.scroll-text{font-size:0.58rem;letter-spacing:0.3em;color:rgba(245,240,232,0.3);text-transform:uppercase;writing-mode:vertical-rl;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(28px);}to{opacity:1;transform:translateY(0);}}
+
+/* ── DIVIDER ── */
+.section-divider{position:relative;z-index:3;padding:0 clamp(1.2rem,5vw,5rem);}
+.divider-line{height:1px;background:linear-gradient(to right,transparent,rgba(201,168,76,0.3),transparent);}
+.divider-kanji{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-family:'Noto Serif JP',serif;font-size:0.68rem;letter-spacing:0.4em;color:var(--gold);background:var(--ink);padding:0 16px;white-space:nowrap;}
+
+/* ── MENU ── */
+#menu{position:relative;z-index:3;padding:clamp(4rem,8vh,8rem) clamp(1.2rem,5vw,5rem);}
+.section-header{text-align:center;margin-bottom:clamp(2.5rem,5vh,4.5rem);}
+.section-tag{font-size:0.67rem;letter-spacing:0.34em;text-transform:uppercase;color:var(--gold);display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:1rem;}
+.section-tag::before,.section-tag::after{content:'';width:28px;height:1px;background:var(--gold);}
+.section-title{font-family:'Shippori Mincho',serif;font-size:clamp(2rem,5vw,3.8rem);font-weight:700;line-height:1.1;}
+.section-jp{font-family:'Noto Serif JP',serif;color:rgba(245,240,232,0.2);font-size:0.82rem;letter-spacing:0.4em;margin-top:0.5rem;}
+.menu-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;max-width:1100px;margin:0 auto;}
+.menu-card{position:relative;overflow:hidden;aspect-ratio:3/4;background:var(--ink2);cursor:none;}
+@media(max-width:768px){.menu-card{cursor:pointer;}}
+.menu-card-bg{position:absolute;inset:0;transition:transform 0.7s ease;}
+.menu-card:hover .menu-card-bg{transform:scale(1.1);}
+.menu-card-overlay{position:absolute;inset:0;background:linear-gradient(to top,rgba(10,8,6,0.96) 0%,rgba(10,8,6,0.28) 55%,transparent 100%);transition:all 0.45s;}
+.menu-card:hover .menu-card-overlay{background:linear-gradient(to top,rgba(10,8,6,0.98) 0%,rgba(10,8,6,0.55) 65%,rgba(192,57,43,0.18) 100%);}
+.menu-card-content{position:absolute;bottom:0;left:0;right:0;padding:2rem 1.8rem;transform:translateY(6px);transition:transform 0.4s;}
+.menu-card:hover .menu-card-content{transform:translateY(0);}
+.menu-card-num{font-family:'Shippori Mincho',serif;font-size:0.62rem;letter-spacing:0.32em;color:var(--red);margin-bottom:0.5rem;}
+.menu-card-name{font-family:'Shippori Mincho',serif;font-size:clamp(1.2rem,2.5vw,1.8rem);font-weight:700;margin-bottom:0.3rem;}
+.menu-card-jp{font-family:'Noto Serif JP',serif;font-size:0.72rem;color:rgba(245,240,232,0.32);letter-spacing:0.32em;margin-bottom:0.8rem;}
+.menu-card-desc{font-size:0.82rem;color:rgba(245,240,232,0.55);line-height:1.7;font-weight:300;opacity:0;transform:translateY(8px);transition:all 0.4s;max-height:0;overflow:hidden;}
+.menu-card:hover .menu-card-desc{opacity:1;transform:translateY(0);max-height:120px;}
+.menu-card-price{font-family:'Shippori Mincho',serif;font-size:1.1rem;color:var(--gold);margin-top:0.8rem;}
+.menu-card:nth-child(1) .menu-card-bg{background:radial-gradient(ellipse at 40% 30%,#3d1505 0%,#150800 100%);}
+.menu-card:nth-child(2) .menu-card-bg{background:radial-gradient(ellipse at 60% 25%,#1a1205 0%,#0d0a02 100%);}
+.menu-card:nth-child(3) .menu-card-bg{background:radial-gradient(ellipse at 50% 40%,#0d1520 0%,#060b12 100%);}
+.menu-card-art{position:absolute;top:8%;left:0;right:0;display:flex;justify-content:center;font-size:clamp(3.5rem,7vw,6.5rem);opacity:0.1;transition:opacity 0.4s,transform 0.5s;}
+.menu-card:hover .menu-card-art{opacity:0.18;transform:scale(1.08) rotate(5deg);}
+
+/* ── ABOUT ── */
+#about{position:relative;z-index:3;padding:clamp(4rem,8vh,8rem) clamp(1.2rem,5vw,5rem);display:grid;grid-template-columns:1fr 1fr;gap:clamp(2.5rem,5vw,7rem);align-items:center;}
+.about-frame{position:relative;width:100%;padding-bottom:120%;overflow:hidden;background:var(--ink2);}
+.about-frame-inner{position:absolute;inset:0;background:radial-gradient(ellipse at 40% 30%,#1a0d05 0%,#0a0604 100%);display:flex;align-items:center;justify-content:center;}
+.about-kanji-big{font-family:'Noto Serif JP',serif;font-size:clamp(7rem,15vw,16rem);color:rgba(192,57,43,0.08);font-weight:700;line-height:1;animation:floatK 6s ease-in-out infinite;}
+.about-frame-border{position:absolute;inset:0;border:1px solid rgba(201,168,76,0.12);}
+.about-frame-corner{position:absolute;width:22px;height:22px;}
+.about-frame-corner.tl{top:14px;left:14px;border-top:1px solid var(--gold);border-left:1px solid var(--gold);}
+.about-frame-corner.tr{top:14px;right:14px;border-top:1px solid var(--gold);border-right:1px solid var(--gold);}
+.about-frame-corner.bl{bottom:14px;left:14px;border-bottom:1px solid var(--gold);border-left:1px solid var(--gold);}
+.about-frame-corner.br{bottom:14px;right:14px;border-bottom:1px solid var(--gold);border-right:1px solid var(--gold);}
+.about-badge{position:absolute;bottom:-1.2rem;right:-1.2rem;width:110px;height:110px;background:var(--red);border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'Shippori Mincho',serif;text-align:center;animation:rotateBadge 20s linear infinite;}
+@keyframes rotateBadge{to{transform:rotate(360deg);}}
+.about-badge span{font-size:1.5rem;font-weight:800;display:block;animation:rotateBadge 20s linear infinite reverse;}
+.about-badge small{font-size:0.5rem;letter-spacing:0.12em;opacity:0.85;display:block;}
+.about-line{width:40px;height:2px;background:var(--red);margin-bottom:2rem;}
+.about-title{font-family:'Shippori Mincho',serif;font-size:clamp(1.6rem,3.5vw,3rem);font-weight:700;line-height:1.2;margin-bottom:1.6rem;}
+.about-title span{color:var(--red);}
+.about-text{color:rgba(245,240,232,0.55);line-height:1.95;font-size:0.93rem;font-weight:300;margin-bottom:1.1rem;}
+.about-quote{border-left:2px solid var(--gold);padding:1.1rem 1.4rem;margin:1.8rem 0;background:rgba(201,168,76,0.04);}
+.about-quote p{font-family:'Shippori Mincho',serif;font-size:1rem;color:var(--paper);line-height:1.7;font-style:italic;}
+.about-quote cite{font-size:0.68rem;letter-spacing:0.2em;color:var(--gold);text-transform:uppercase;margin-top:0.5rem;display:block;}
+.features-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:1.8rem;}
+.feature-item{display:flex;align-items:flex-start;gap:10px;}
+.feature-icon{color:var(--red);flex-shrink:0;margin-top:2px;}
+.feature-text{font-size:0.83rem;color:rgba(245,240,232,0.48);line-height:1.6;}
+.feature-text strong{color:var(--paper);display:block;font-family:'Shippori Mincho',serif;font-size:0.92rem;margin-bottom:2px;}
+
+/* ── SPECIALS ── */
+#specials{position:relative;z-index:3;padding:clamp(4rem,8vh,7rem) clamp(1.2rem,5vw,5rem);background:var(--ink2);border-top:1px solid rgba(245,240,232,0.04);border-bottom:1px solid rgba(245,240,232,0.04);}
+.specials-inner{max-width:1100px;margin:0 auto;}
+.specials-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:rgba(245,240,232,0.04);margin-top:3rem;}
+.special-item{background:var(--ink2);padding:2rem 1.5rem;position:relative;overflow:hidden;transition:background 0.3s;}
+.special-item::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(to right,transparent,var(--red),transparent);transform:scaleX(0);transition:transform 0.45s;}
+.special-item:hover::before{transform:scaleX(1);}
+.special-item:hover{background:rgba(18,10,6,0.9);}
+.special-num{font-family:'Noto Serif JP',serif;font-size:2.3rem;color:rgba(192,57,43,0.1);font-weight:700;margin-bottom:0.8rem;line-height:1;}
+.special-icon{font-size:1.4rem;margin-bottom:0.8rem;display:block;transition:transform 0.3s;}
+.special-item:hover .special-icon{transform:scale(1.2) rotate(-5deg);}
+.special-name{font-family:'Shippori Mincho',serif;font-size:0.98rem;font-weight:700;margin-bottom:0.5rem;}
+.special-desc{font-size:0.78rem;color:rgba(245,240,232,0.38);line-height:1.7;font-weight:300;}
+.special-tag{display:inline-block;font-size:0.58rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--gold);border:1px solid rgba(201,168,76,0.3);padding:3px 8px;margin-top:0.9rem;}
+
+/* ── RESERVATION ── */
+#reservation{position:relative;z-index:3;padding:clamp(4rem,8vh,8rem) clamp(1.2rem,5vw,5rem);display:grid;grid-template-columns:1fr 1fr;gap:clamp(2.5rem,5vw,7rem);align-items:start;max-width:1200px;margin:0 auto;}
+.res-info{margin-top:2rem;display:flex;flex-direction:column;gap:1.4rem;}
+.res-info-item{display:flex;gap:1.1rem;align-items:flex-start;}
+.res-info-icon{width:34px;height:34px;border:1px solid rgba(201,168,76,0.3);display:flex;align-items:center;justify-content:center;font-size:0.85rem;flex-shrink:0;color:var(--gold);}
+.res-info-text strong{display:block;font-family:'Shippori Mincho',serif;font-size:0.88rem;margin-bottom:3px;}
+.res-info-text span{font-size:0.8rem;color:rgba(245,240,232,0.42);font-weight:300;}
+.res-form{background:var(--ink2);padding:clamp(1.8rem,3.5vw,2.8rem);border:1px solid rgba(245,240,232,0.06);}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem;}
+.form-group{display:flex;flex-direction:column;gap:7px;margin-bottom:1rem;}
+.form-group label{font-size:0.66rem;letter-spacing:0.22em;text-transform:uppercase;color:rgba(245,240,232,0.38);}
+.form-group input,.form-group select{background:rgba(245,240,232,0.03);border:1px solid rgba(245,240,232,0.08);color:var(--paper);padding:11px 15px;font-family:'DM Sans',sans-serif;font-size:0.88rem;outline:none;transition:border-color 0.2s;width:100%;-webkit-appearance:none;}
+.form-group input:focus,.form-group select:focus{border-color:rgba(192,57,43,0.55);}
+.form-group select option{background:var(--ink);}
+.form-group input::placeholder{color:rgba(245,240,232,0.18);}
+.res-submit{width:100%;font-family:'Shippori Mincho',serif;font-size:0.83rem;letter-spacing:0.2em;padding:15px;background:var(--red);color:var(--paper);border:none;cursor:none;transition:all 0.25s;margin-top:0.4rem;position:relative;overflow:hidden;}
+.res-submit::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,transparent 40%,rgba(255,255,255,0.1) 50%,transparent 60%);transform:translateX(-100%);transition:transform 0.45s;}
+.res-submit:hover::after{transform:translateX(100%);}
+.res-submit:hover{background:#a93226;}
+@media(max-width:768px){.res-submit{cursor:pointer;}}
+
+/* ── FOOTER ── */
+footer{position:relative;z-index:3;border-top:1px solid rgba(245,240,232,0.06);padding:clamp(2rem,4vh,3.5rem) clamp(1.2rem,5vw,5rem);}
+.footer-inner{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:2.5rem;max-width:1200px;margin:0 auto;}
+.footer-logo{font-family:'Shippori Mincho',serif;font-size:1.3rem;font-weight:800;margin-bottom:0.9rem;}
+.footer-logo span{color:var(--red);}
+.footer-tagline{font-size:0.8rem;color:rgba(245,240,232,0.32);line-height:1.7;font-weight:300;max-width:210px;}
+.footer-col h4{font-family:'Shippori Mincho',serif;font-size:0.72rem;letter-spacing:0.22em;text-transform:uppercase;color:var(--gold);margin-bottom:1.1rem;}
+.footer-col ul{list-style:none;display:flex;flex-direction:column;gap:0.65rem;}
+.footer-col ul a{font-size:0.8rem;color:rgba(245,240,232,0.38);text-decoration:none;transition:color 0.2s;}
+.footer-col ul a:hover{color:var(--paper);}
+.footer-bottom{max-width:1200px;margin:2rem auto 0;padding-top:1.8rem;border-top:1px solid rgba(245,240,232,0.05);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;}
+.footer-bottom p{font-size:0.7rem;color:rgba(245,240,232,0.22);letter-spacing:0.1em;}
+
+/* ── SCROLL REVEAL ── */
+.reveal{opacity:0;transform:translateY(30px);transition:opacity 0.85s,transform 0.85s;}
+.reveal.visible{opacity:1;transform:translateY(0);}
+.reveal-left{opacity:0;transform:translateX(-30px);transition:opacity 0.85s,transform 0.85s;}
+.reveal-left.visible{opacity:1;transform:translateX(0);}
+.reveal-right{opacity:0;transform:translateX(30px);transition:opacity 0.85s,transform 0.85s;}
+.reveal-right.visible{opacity:1;transform:translateX(0);}
+
+/* ══════════════════════════════════
+   RESPONSIVE
+══════════════════════════════════ */
+@media(max-width:960px){
+  /* Hero: stack vertically, show bowl below text */
+  #hero{
+    grid-template-columns:1fr;
+    text-align:left;
+    padding-top:5.5rem;
+    padding-bottom:4rem;
+    row-gap:0;
+  }
+  .hero-left{padding-top:2rem;}
+  .hero-right{
+    padding-top:0;
+    margin-top:2rem;
+    order:2;
+  }
+  #bowl-canvas-wrap{
+    width:clamp(220px,72vw,380px);
+    height:clamp(220px,72vw,380px);
+  }
+  .hero-stats{
+    position:relative;
+    bottom:auto;left:auto;
+    margin-top:2.5rem;
+    order:3;
+    opacity:1;animation:none;
+  }
+  .scroll-hint{display:none;}
+  #about{grid-template-columns:1fr;}
+  .about-visual{display:none;}
+  #reservation{grid-template-columns:1fr;}
+  .specials-grid{grid-template-columns:1fr 1fr;}
+  .menu-grid{grid-template-columns:1fr 1fr;}
+  .footer-inner{grid-template-columns:1fr 1fr;}
+}
+
+@media(max-width:640px){
+  .nav-links,.nav-cta{display:none;}
+  .nav-burger{display:flex;}
+  .menu-grid{grid-template-columns:1fr;}
+  .menu-card{aspect-ratio:4/3;}
+  .specials-grid{grid-template-columns:1fr;}
+  .form-row{grid-template-columns:1fr;}
+  .footer-inner{grid-template-columns:1fr;}
+  .hero-stats{gap:1.2rem;}
+  .stat-divider{height:28px;}
+  #bowl-canvas-wrap{
+    width:clamp(200px,80vw,340px);
+    height:clamp(200px,80vw,340px);
+  }
+  .hero-bg-kanji{display:none;}
+  .features-grid{grid-template-columns:1fr;}
+}
+
+@media(max-width:400px){
+  #bowl-canvas-wrap{width:260px;height:260px;}
+  .hero-title{font-size:2.8rem;}
+}
+</style>
+</head>
+<body>
+
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+<canvas id="steam-canvas"></canvas>
+
+<!-- NAV -->
+<nav id="navbar">
+  <a class="nav-logo" href="#"><span class="kanji">雪</span>YUKI RAMEN</a>
+  <ul class="nav-links">
+    <li><a href="#menu">Menu</a></li>
+    <li><a href="#about">Nossa História</a></li>
+    <li><a href="#specials">Especiais</a></li>
+    <li><a href="#reservation">Reservas</a></li>
+  </ul>
+  <button class="nav-cta" onclick="document.getElementById('reservation').scrollIntoView({behavior:'smooth'})">RESERVAR MESA</button>
+  <button class="nav-burger" id="navBurger" aria-label="Menu">
+    <span></span><span></span><span></span>
+  </button>
+</nav>
+
+<!-- MOBILE NAV -->
+<div class="nav-mobile" id="navMobile">
+  <button class="nav-close" id="navClose">✕</button>
+  <a href="#menu"     onclick="closeMobileNav()">Menu</a>
+  <a href="#about"    onclick="closeMobileNav()">Nossa História</a>
+  <a href="#specials" onclick="closeMobileNav()">Especiais</a>
+  <a href="#reservation" onclick="closeMobileNav()">Reservas</a>
+  <a href="#reservation" onclick="closeMobileNav()" style="color:var(--red);font-size:1.1rem;letter-spacing:0.2em;">RESERVAR MESA</a>
+</div>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-bg-kanji">麺</div>
+
+  <div class="hero-left">
+    <div class="hero-tag">Ramen Artesanal desde 1998</div>
+    <h1 class="hero-title">YUKI<em>RAMEN</em></h1>
+    <p class="hero-jp">雪のような、純粋な味</p>
+    <p class="hero-desc">Autenticidade japonesa em cada tigela. Caldo cozido por 18 horas, macarrão artesanal e ingredientes selecionados que transportam você diretamente a Tóquio.</p>
+    <div class="hero-btns">
+      <button class="btn-primary" onclick="document.getElementById('menu').scrollIntoView({behavior:'smooth'})">VER O MENU</button>
+      <button class="btn-secondary" onclick="document.getElementById('reservation').scrollIntoView({behavior:'smooth'})">RESERVAR MESA</button>
+    </div>
+  </div>
+
+  <!-- THREE.JS BOWL -->
+  <div class="hero-right">
+    <div id="bowl-canvas-wrap">
+      <div class="bowl-glow-ring"></div>
+      <div class="bowl-glow-ring2"></div>
+      <div class="bowl-glow-ring3"></div>
+      <canvas id="bowl-3d"></canvas>
+    </div>
+  </div>
+
+  <div class="hero-stats">
+    <div class="stat-item">
+      <div class="stat-num">18<span>h</span></div>
+      <div class="stat-label">Caldo Cozido</div>
+    </div>
+    <div class="stat-divider"></div>
+    <div class="stat-item">
+      <div class="stat-num">12<span>+</span></div>
+      <div class="stat-label">Variedades</div>
+    </div>
+    <div class="stat-divider"></div>
+    <div class="stat-item">
+      <div class="stat-num">26<span>anos</span></div>
+      <div class="stat-label">De Tradição</div>
+    </div>
+  </div>
+  <div class="scroll-hint">
+    <div class="scroll-line"></div>
+    <div class="scroll-text">Explore</div>
+  </div>
+</section>
+
+<div class="section-divider">
+  <div style="position:relative;">
+    <div class="divider-line"></div>
+    <div class="divider-kanji">· 選ばれた味 · 職人の技 ·</div>
+  </div>
+</div>
+
+<!-- MENU -->
+<section id="menu">
+  <div class="section-header reveal">
+    <div class="section-tag">Nossa Especialidade</div>
+    <h2 class="section-title">Ramen Signature</h2>
+    <p class="section-jp">シグネチャーラーメン</p>
+  </div>
+  <div class="menu-grid reveal">
+    <div class="menu-card">
+      <div class="menu-card-bg"></div>
+      <div class="menu-card-art">🔥</div>
+      <div class="menu-card-overlay"></div>
+      <div class="menu-card-content">
+        <div class="menu-card-num">N° 01</div>
+        <h3 class="menu-card-name">Tonkotsu Clássico</h3>
+        <p class="menu-card-jp">豚骨ラーメン</p>
+        <p class="menu-card-desc">Caldo de osso de porco cozido por 18h. Chashu caramelizado, ovo marinado, nori e cebolinha.</p>
+        <div class="menu-card-price">R$ 52,90</div>
+      </div>
+    </div>
+    <div class="menu-card">
+      <div class="menu-card-bg"></div>
+      <div class="menu-card-art">🌿</div>
+      <div class="menu-card-overlay"></div>
+      <div class="menu-card-content">
+        <div class="menu-card-num">N° 02</div>
+        <h3 class="menu-card-name">Shio Vegetariano</h3>
+        <p class="menu-card-jp">塩ラーメン</p>
+        <p class="menu-card-desc">Caldo leve de kombu e cogumelos. Tofu grelhado, milho, bambú e manteiga de missô.</p>
+        <div class="menu-card-price">R$ 46,90</div>
+      </div>
+    </div>
+    <div class="menu-card">
+      <div class="menu-card-bg"></div>
+      <div class="menu-card-art">❄️</div>
+      <div class="menu-card-overlay"></div>
+      <div class="menu-card-content">
+        <div class="menu-card-num">N° 03</div>
+        <h3 class="menu-card-name">Yuki Especial</h3>
+        <p class="menu-card-jp">雪スペシャル</p>
+        <p class="menu-card-desc">Nossa criação exclusiva. Caldo branco cremoso com leitão confitado e trufa negra ralada na hora.</p>
+        <div class="menu-card-price">R$ 74,90</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="about-visual reveal-left">
+    <div class="about-frame">
+      <div class="about-frame-inner"><div class="about-kanji-big">麺</div></div>
+      <div class="about-frame-border"></div>
+      <div class="about-frame-corner tl"></div><div class="about-frame-corner tr"></div>
+      <div class="about-frame-corner bl"></div><div class="about-frame-corner br"></div>
+    </div>
+    <div class="about-badge"><span>26</span><small>anos de<br>tradição</small></div>
+  </div>
+  <div class="about-content reveal-right">
+    <div class="about-line"></div>
+    <div class="section-tag" style="justify-content:flex-start;margin-bottom:1rem;">
+      <span style="display:flex;align-items:center;gap:10px;">Nossa História<span style="width:28px;height:1px;background:var(--gold);display:inline-block;"></span></span>
+    </div>
+    <h2 class="about-title">Uma tigela que <span>conta histórias</span></h2>
+    <p class="about-text">O Yuki Ramen nasceu em 1998 quando o chef Kenji Yamamoto deixou Sapporo com uma missão: trazer a autenticidade do ramen japonês para o Brasil sem abrir mão de nenhum detalhe.</p>
+    <p class="about-text">Cada ingrediente é selecionado com rigor. O caldo começa às 4h da manhã. Os ovos marinados descansam por 48 horas. O macarrão é esticado à mão todas as manhãs.</p>
+    <div class="about-quote">
+      <p>"Ramen não é apenas comida — é memória, é cuidado, é a alma de quem o preparou."</p>
+      <cite>— Chef Kenji Yamamoto, fundador</cite>
+    </div>
+    <div class="features-grid">
+      <div class="feature-item"><span class="feature-icon">◈</span><div class="feature-text"><strong>Ingredientes Importados</strong>Missô, nori e shoyu do Japão.</div></div>
+      <div class="feature-item"><span class="feature-icon">◈</span><div class="feature-text"><strong>Macarrão Artesanal</strong>Produção própria toda manhã.</div></div>
+      <div class="feature-item"><span class="feature-icon">◈</span><div class="feature-text"><strong>Caldo 18 Horas</strong>Paciência e técnica em cada tigela.</div></div>
+      <div class="feature-item"><span class="feature-icon">◈</span><div class="feature-text"><strong>Receitas Familiares</strong>Tradição de geração em geração.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- SPECIALS -->
+<section id="specials">
+  <div class="specials-inner">
+    <div class="section-header reveal">
+      <div class="section-tag">Além do Ramen</div>
+      <h2 class="section-title">Acompanhamentos</h2>
+      <p class="section-jp">おつまみ & サイドメニュー</p>
+    </div>
+    <div class="specials-grid reveal">
+      <div class="special-item"><div class="special-num">01</div><span class="special-icon">🥟</span><h3 class="special-name">Gyoza Artesanal</h3><p class="special-desc">6 unidades recheadas com carne suína, gengibre e cebolinha grelhados na frigideira de ferro.</p><span class="special-tag">R$ 28,90</span></div>
+      <div class="special-item"><div class="special-num">02</div><span class="special-icon">🍙</span><h3 class="special-name">Onigiri Grelhado</h3><p class="special-desc">Bolinho de arroz grelhado com shoyu e recheio de salmão defumado ou ume.</p><span class="special-tag">R$ 18,90</span></div>
+      <div class="special-item"><div class="special-num">03</div><span class="special-icon">🍶</span><h3 class="special-name">Sake Selecionado</h3><p class="special-desc">Curadoria de sakes importados. Quente ou gelado, para harmonizar com qualquer tigela.</p><span class="special-tag">A partir de R$ 22</span></div>
+      <div class="special-item"><div class="special-num">04</div><span class="special-icon">🍮</span><h3 class="special-name">Purin Japonês</h3><p class="special-desc">Pudim de caramelo cremoso no estilo japonês. Textura aveludada e caramelo amargo.</p><span class="special-tag">R$ 16,90</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- RESERVATION -->
+<section id="reservation">
+  <div class="res-left reveal-left">
+    <div class="section-header" style="text-align:left;">
+      <div class="section-tag" style="justify-content:flex-start;"><span style="display:flex;align-items:center;gap:10px;">Reserve sua Mesa<span style="width:28px;height:1px;background:var(--gold);display:inline-block;"></span></span></div>
+      <h2 class="section-title">Uma experiência<br>inesquecível</h2>
+      <p class="section-jp" style="text-align:left;">ご予約</p>
+    </div>
+    <div class="res-info">
+      <div class="res-info-item"><div class="res-info-icon">📍</div><div class="res-info-text"><strong>Localização</strong><span>Rua Paulista, 1450 — São Paulo, SP<br>Próximo ao metrô Brigadeiro</span></div></div>
+      <div class="res-info-item"><div class="res-info-icon">🕐</div><div class="res-info-text"><strong>Horário de Funcionamento</strong><span>Terça a Domingo — 12h às 23h<br>Segunda: Fechado</span></div></div>
+      <div class="res-info-item"><div class="res-info-icon">📞</div><div class="res-info-text"><strong>Contato</strong><span>(11) 3456-7890<br>contato@yukiramen.com.br</span></div></div>
+    </div>
+  </div>
+  <div class="res-form reveal-right">
+    <div style="margin-bottom:1.8rem;"><p style="font-family:'Shippori Mincho',serif;font-size:1.05rem;margin-bottom:0.4rem;">Faça sua Reserva</p><p style="font-size:0.78rem;color:rgba(245,240,232,0.32);font-weight:300;">Confirmação em até 2 horas</p></div>
+    <div class="form-row">
+      <div class="form-group"><label>Nome</label><input type="text" placeholder="Seu nome"/></div>
+      <div class="form-group"><label>Telefone</label><input type="tel" placeholder="(11) 99999-9999"/></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Data</label><input type="date"/></div>
+      <div class="form-group"><label>Horário</label><select><option>12:00</option><option>13:00</option><option>18:00</option><option>19:00</option><option>20:00</option><option>21:00</option><option>22:00</option></select></div>
+    </div>
+    <div class="form-group"><label>Pessoas</label><select><option>1 pessoa</option><option>2 pessoas</option><option>3 pessoas</option><option>4 pessoas</option><option>5+ pessoas</option></select></div>
+    <div class="form-group"><label>Observações</label><input type="text" placeholder="Alergias, comemorações..."/></div>
+    <button class="res-submit" onclick="this.textContent='✓ RESERVA ENVIADA!';this.style.background='#27ae60';setTimeout(()=>{this.textContent='CONFIRMAR RESERVA';this.style.background='';},3000)">CONFIRMAR RESERVA</button>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-inner">
+    <div>
+      <div class="footer-logo"><span>雪</span> YUKI RAMEN</div>
+      <p class="footer-tagline">Autenticidade japonesa em cada tigela desde 1998.</p>
+    </div>
+    <div class="footer-col"><h4>Menu</h4><ul><li><a href="#">Ramen Signature</a></li><li><a href="#">Acompanhamentos</a></li><li><a href="#">Bebidas</a></li><li><a href="#">Sobremesas</a></li></ul></div>
+    <div class="footer-col"><h4>Restaurante</h4><ul><li><a href="#">Nossa História</a></li><li><a href="#">Chef Kenji</a></li><li><a href="#">Reservas</a></li><li><a href="#">Eventos</a></li></ul></div>
+    <div class="footer-col"><h4>Contato</h4><ul><li><a href="#">Instagram</a></li><li><a href="#">WhatsApp</a></li><li><a href="#">E-mail</a></li><li><a href="#">Imprensa</a></li></ul></div>
+  </div>
+  <div class="footer-bottom">
+    <p>© 2025 Yuki Ramen. Todos os direitos reservados.</p>
+    <p>雪のような、純粋な味</p>
+  </div>
+</footer>
+
+<script>
+// ══ MOBILE NAV ══
+function closeMobileNav(){document.getElementById('navMobile').classList.remove('open');}
+document.getElementById('navBurger').onclick=()=>document.getElementById('navMobile').classList.add('open');
+document.getElementById('navClose').onclick=closeMobileNav;
+
+// ══ CURSOR ══
+const cursor=document.getElementById('cursor');
+const ring=document.getElementById('cursor-ring');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cursor.style.left=mx+'px';cursor.style.top=my+'px';});
+(function animRing(){rx+=(mx-rx)*0.12;ry+=(my-ry)*0.12;ring.style.left=rx+'px';ring.style.top=ry+'px';requestAnimationFrame(animRing);})();
+document.querySelectorAll('a,button,.menu-card').forEach(el=>{
+  el.addEventListener('mouseenter',()=>{ring.style.transform='translate(-50%,-50%) scale(1.8)';ring.style.borderColor='rgba(192,57,43,0.85)';});
+  el.addEventListener('mouseleave',()=>{ring.style.transform='translate(-50%,-50%) scale(1)';ring.style.borderColor='rgba(192,57,43,0.5)';});
+});
+
+// ══ BACKGROUND STEAM ══
+const bgCanvas=document.getElementById('steam-canvas');
+const bgCtx=bgCanvas.getContext('2d');
+bgCanvas.width=window.innerWidth;bgCanvas.height=window.innerHeight;
+window.addEventListener('resize',()=>{bgCanvas.width=window.innerWidth;bgCanvas.height=window.innerHeight;});
+class BgSteam{constructor(){this.reset();}reset(){this.x=Math.random()*window.innerWidth;this.y=window.innerHeight+20;this.vx=(Math.random()-0.5)*0.4;this.vy=-(Math.random()*0.55+0.25);this.size=Math.random()*45+12;this.opacity=0;this.maxOpacity=Math.random()*0.07+0.02;this.life=0;this.maxLife=Math.random()*280+180;}update(){this.x+=this.vx;this.y+=this.vy;this.vx+=(Math.random()-0.5)*0.02;this.life++;const p=this.life/this.maxLife;if(p<0.2)this.opacity=this.maxOpacity*(p/0.2);else if(p>0.7)this.opacity=this.maxOpacity*(1-(p-0.7)/0.3);else this.opacity=this.maxOpacity;this.size+=0.12;if(this.life>=this.maxLife)this.reset();}draw(){const g=bgCtx.createRadialGradient(this.x,this.y,0,this.x,this.y,this.size);g.addColorStop(0,`rgba(245,240,232,${this.opacity})`);g.addColorStop(1,'rgba(245,240,232,0)');bgCtx.fillStyle=g;bgCtx.beginPath();bgCtx.arc(this.x,this.y,this.size,0,Math.PI*2);bgCtx.fill();}}
+const bgParticles=Array.from({length:70},()=>new BgSteam());
+bgParticles.forEach(p=>{p.life=Math.random()*p.maxLife;});
+(function animBg(){bgCtx.clearRect(0,0,bgCanvas.width,bgCanvas.height);bgParticles.forEach(p=>{p.update();p.draw();});requestAnimationFrame(animBg);})();
+
+// ══════════════════════════════════════════
+// THREE.JS — BOWL 3D ANIMADO
+// ══════════════════════════════════════════
+(function initBowl(){
+  const wrap=document.getElementById('bowl-canvas-wrap');
+  const canvas3d=document.getElementById('bowl-3d');
+  let W=wrap.clientWidth, H=wrap.clientHeight;
+
+  const renderer=new THREE.WebGLRenderer({canvas:canvas3d,antialias:true,alpha:true});
+  renderer.setSize(W,H);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  renderer.setClearColor(0x000000,0);
+
+  const scene=new THREE.Scene();
+  const camera=new THREE.PerspectiveCamera(42,W/H,0.1,100);
+  camera.position.set(0,1.9,5.8);
+  camera.lookAt(0,0.2,0);
+
+  // Lights
+  const ambient=new THREE.AmbientLight(0xfff5e0,0.4);
+  scene.add(ambient);
+  const redLight=new THREE.PointLight(0xc0392b,4,12);
+  redLight.position.set(2,3,2);
+  scene.add(redLight);
+  const goldLight=new THREE.PointLight(0xc9a84c,2.2,10);
+  goldLight.position.set(-2,1,3);
+  scene.add(goldLight);
+  const rimLight=new THREE.DirectionalLight(0xffe8d0,0.7);
+  rimLight.position.set(0,5,-3);
+  scene.add(rimLight);
+  const underLight=new THREE.PointLight(0xff4400,1.2,6);
+  underLight.position.set(0,-1,0);
+  scene.add(underLight);
+
+  // ── Bowl (lathe) ──
+  const pts=[[0.0,-0.9],[0.35,-0.85],[0.75,-0.65],[1.1,-0.3],[1.35,0.1],[1.5,0.5],[1.55,0.75],[1.45,0.85]];
+  const bowlPoints=pts.map(([x,y])=>new THREE.Vector2(x,y));
+  const bowlGeo=new THREE.LatheGeometry(bowlPoints,72);
+  const bowlMat=new THREE.MeshStandardMaterial({color:0x1a0f07,roughness:0.22,metalness:0.65,side:THREE.DoubleSide});
+  const bowl=new THREE.Mesh(bowlGeo,bowlMat);
+  scene.add(bowl);
+
+  // ── Rim gold band ──
+  const rimGeo=new THREE.TorusGeometry(1.5,0.045,16,80);
+  const rimMat=new THREE.MeshStandardMaterial({color:0xc9a84c,roughness:0.12,metalness:0.95});
+  const rimMesh=new THREE.Mesh(rimGeo,rimMat);
+  rimMesh.position.y=0.82;rimMesh.rotation.x=Math.PI/2;
+  scene.add(rimMesh);
+
+  // ── Broth ──
+  const brothGeo=new THREE.CircleGeometry(1.38,64);
+  const brothMat=new THREE.MeshStandardMaterial({color:0x5a2008,roughness:0.04,metalness:0.1,transparent:true,opacity:0.96});
+  const broth=new THREE.Mesh(brothGeo,brothMat);
+  broth.rotation.x=-Math.PI/2;broth.position.y=0.6;
+  scene.add(broth);
+
+  // ── Noodles ──
+  const noodleMat=new THREE.MeshStandardMaterial({color:0xd4a843,roughness:0.7});
+  for(let n=0;n<8;n++){
+    const curve=new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-1.1+n*0.24,0.62,-0.4+Math.random()*0.8),
+      new THREE.Vector3(-0.4+n*0.08,0.62,-0.1+Math.random()*0.5),
+      new THREE.Vector3(0.4+n*0.04, 0.62, 0.2+Math.random()*0.4),
+      new THREE.Vector3(0.95,        0.62, 0.4+Math.random()*0.3),
+    ]);
+    const nGeo=new THREE.TubeGeometry(curve,22,0.02,6,false);
+    scene.add(new THREE.Mesh(nGeo,noodleMat));
+  }
+
+  // ── Chashu ──
+  const chashuGeo=new THREE.CylinderGeometry(0.28,0.28,0.11,32);
+  const chashuMat=new THREE.MeshStandardMaterial({color:0x6b2a0e,roughness:0.55,metalness:0.1});
+  const chashu=new THREE.Mesh(chashuGeo,chashuMat);
+  chashu.position.set(-0.55,0.655,0.15);
+  scene.add(chashu);
+  const cRingGeo=new THREE.TorusGeometry(0.16,0.038,8,24);
+  const cRingMat=new THREE.MeshStandardMaterial({color:0xf0c8a0,roughness:0.8});
+  const cRing=new THREE.Mesh(cRingGeo,cRingMat);
+  cRing.position.set(-0.55,0.72,0.15);cRing.rotation.x=Math.PI/2;
+  scene.add(cRing);
+
+  // ── Egg ──
+  const eggGeo=new THREE.SphereGeometry(0.24,32,32,0,Math.PI*2,0,Math.PI*0.58);
+  const eggMat=new THREE.MeshStandardMaterial({color:0xf8e0b0,roughness:0.3,side:THREE.DoubleSide});
+  const egg=new THREE.Mesh(eggGeo,eggMat);
+  egg.position.set(0.62,0.62,-0.18);egg.rotation.x=Math.PI;
+  scene.add(egg);
+  const yolkGeo=new THREE.SphereGeometry(0.12,24,24);
+  const yolkMat=new THREE.MeshStandardMaterial({color:0xe8931a,roughness:0.35,emissive:0x7a3d00,emissiveIntensity:0.35});
+  const yolk=new THREE.Mesh(yolkGeo,yolkMat);
+  yolk.position.set(0.62,0.66,-0.18);
+  scene.add(yolk);
+
+  // ── Nori ──
+  const noriGeo=new THREE.PlaneGeometry(0.52,0.4);
+  const noriMat=new THREE.MeshStandardMaterial({color:0x0d1a0d,roughness:0.9,side:THREE.DoubleSide});
+  const nori=new THREE.Mesh(noriGeo,noriMat);
+  nori.position.set(0.05,0.68,0.5);nori.rotation.x=-Math.PI/2+0.22;nori.rotation.z=0.28;
+  scene.add(nori);
+
+  // ── Scallions ──
+  const scallionMat=new THREE.MeshStandardMaterial({color:0x5a9940,roughness:0.8});
+  for(let i=0;i<10;i++){
+    const sGeo=new THREE.CylinderGeometry(0.016,0.016,0.09+Math.random()*0.12,6);
+    const s=new THREE.Mesh(sGeo,scallionMat);
+    const angle=Math.random()*Math.PI*2, r=Math.random()*0.75;
+    s.position.set(Math.cos(angle)*r,0.645,Math.sin(angle)*r);
+    s.rotation.z=(Math.random()-0.5)*0.9;
+    scene.add(s);
+  }
+
+  // ── CHOPSTICKS ──
+  const stickMat=new THREE.MeshStandardMaterial({color:0x8b4513,roughness:0.6,metalness:0.1});
+  const stick1Geo=new THREE.CylinderGeometry(0.025,0.015,3.2,8);
+  const stick1=new THREE.Mesh(stick1Geo,stickMat);
+  stick1.position.set(0.3,1.3,0.0);
+  stick1.rotation.z=0.18;stick1.rotation.x=-0.12;
+  scene.add(stick1);
+  const stick2=new THREE.Mesh(stick1Geo,stickMat);
+  stick2.position.set(0.55,1.3,0.0);
+  stick2.rotation.z=0.22;stick2.rotation.x=-0.1;
+  scene.add(stick2);
+  // Gold tip on chopsticks
+  const tipMat=new THREE.MeshStandardMaterial({color:0xc9a84c,roughness:0.1,metalness:0.95});
+  [stick1,stick2].forEach(s=>{
+    const tipGeo=new THREE.CylinderGeometry(0.015,0.008,0.18,8);
+    const tip=new THREE.Mesh(tipGeo,tipMat);
+    tip.position.copy(s.position);
+    tip.position.y-=1.58;
+    tip.rotation.copy(s.rotation);
+    scene.add(tip);
+  });
+
+  // ── STEAM PARTICLES (denser + animated) ──
+  const STEAM_COUNT=180;
+  const steamPos=new Float32Array(STEAM_COUNT*3);
+  const steamOp=new Float32Array(STEAM_COUNT);
+  const steamData=[];
+  for(let i=0;i<STEAM_COUNT;i++){
+    const ang=Math.random()*Math.PI*2, r=Math.random()*1.05;
+    steamData.push({
+      x:Math.cos(ang)*r, y:0.7+Math.random()*0.2, z:Math.sin(ang)*r,
+      vy:0.007+Math.random()*0.013,
+      vx:(Math.random()-0.5)*0.003,
+      vz:(Math.random()-0.5)*0.003,
+      wobble:Math.random()*Math.PI*2,
+      wobbleSpd:0.02+Math.random()*0.03,
+      wobbleAmt:0.003+Math.random()*0.005,
+      life:Math.random(), maxLife:1,
+    });
+    steamPos[i*3]=steamData[i].x;
+    steamPos[i*3+1]=steamData[i].y;
+    steamPos[i*3+2]=steamData[i].z;
+    steamOp[i]=0;
+  }
+  const steamGeo=new THREE.BufferGeometry();
+  steamGeo.setAttribute('position',new THREE.BufferAttribute(steamPos,3));
+  steamGeo.setAttribute('opacity',new THREE.BufferAttribute(steamOp,1));
+
+  const steamMat=new THREE.ShaderMaterial({
+    uniforms:{uSize:{value:70*renderer.getPixelRatio()}},
+    vertexShader:`
+      attribute float opacity;varying float vOpacity;uniform float uSize;
+      void main(){
+        vOpacity=opacity;
+        vec4 mvPos=modelViewMatrix*vec4(position,1.0);
+        gl_PointSize=uSize*(-1.0/mvPos.z);
+        gl_Position=projectionMatrix*mvPos;
+      }
+    `,
+    fragmentShader:`
+      varying float vOpacity;
+      void main(){
+        float d=length(gl_PointCoord-vec2(0.5));
+        float a=smoothstep(0.5,0.05,d)*vOpacity;
+        gl_FragColor=vec4(0.97,0.95,0.92,a);
+      }
+    `,
+    transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+  });
+  const steamPts=new THREE.Points(steamGeo,steamMat);
+  scene.add(steamPts);
+
+  // ── HOT GLOW UNDER BOWL ──
+  const glowGeo=new THREE.CircleGeometry(1.9,48);
+  const glowMat=new THREE.MeshBasicMaterial({color:0xc0392b,transparent:true,opacity:0.05,side:THREE.DoubleSide});
+  const glowDisc=new THREE.Mesh(glowGeo,glowMat);
+  glowDisc.rotation.x=-Math.PI/2;glowDisc.position.y=-0.92;
+  scene.add(glowDisc);
+
+  // ── Mouse / touch interaction ──
+  let targetRotY=0,currentRotY=0,targetRotX=0,currentRotX=0;
+  document.addEventListener('mousemove',e=>{
+    targetRotY=((e.clientX/window.innerWidth)*2-1)*0.4;
+    targetRotX=((e.clientY/window.innerHeight)*2-1)*0.12;
+  });
+  // Touch support
+  document.addEventListener('touchmove',e=>{
+    const t=e.touches[0];
+    targetRotY=((t.clientX/window.innerWidth)*2-1)*0.35;
+  },{passive:true});
+
+  // Group all toppings so they rotate with bowl
+  const toppings=[chashu,cRing,egg,yolk,nori,stick1,stick2];
+  const toppingBasePos=toppings.map(m=>({x:m.position.x,z:m.position.z}));
+
+  let t=0;
+  (function animate(){
+    requestAnimationFrame(animate);
+    t+=0.016;
+
+    // Smooth mouse follow
+    currentRotY+=(targetRotY-currentRotY)*0.04;
+    currentRotX+=(targetRotX-currentRotX)*0.04;
+
+    const autoRot=t*0.2;
+    const totalRot=autoRot+currentRotY;
+
+    bowl.rotation.y=totalRot;
+    rimMesh.rotation.y=totalRot;
+
+    // Rotate toppings around bowl center
+    toppings.forEach((m,i)=>{
+      const base=toppingBasePos[i];
+      const cos=Math.cos(totalRot), sin=Math.sin(totalRot);
+      m.position.x=base.x*cos-base.z*sin;
+      m.position.z=base.x*sin+base.z*cos;
+    });
+
+    // Chopsticks bob & subtle tilt animation
+    stick1.rotation.z=0.18+Math.sin(t*1.1)*0.04;
+    stick2.rotation.z=0.22+Math.sin(t*1.1+0.5)*0.04;
+    stick1.position.y=1.3+Math.sin(t*0.8)*0.05;
+    stick2.position.y=1.3+Math.sin(t*0.8+0.3)*0.05;
+
+    // Broth shimmer
+    broth.material.color.setHSL(0.04,0.85,0.15+Math.sin(t*1.4)*0.025);
+
+    // Floating bowl
+    const floatY=Math.sin(t*0.55)*0.06;
+    bowl.position.y=floatY;
+    rimMesh.position.y=0.82+floatY;
+    broth.position.y=0.6+floatY;
+    steamPts.position.y=floatY;
+    toppings.forEach(m=>{
+      if(m!==stick1&&m!==stick2) m.position.y=m.userData.baseY??m.position.y;
+    });
+
+    // Pulsing lights — more dramatic
+    redLight.intensity=4+Math.sin(t*1.1)*1.0;
+    goldLight.intensity=2.2+Math.cos(t*0.7)*0.6;
+    underLight.intensity=1.2+Math.sin(t*0.9+1)*0.5;
+    underLight.color.setHSL(0.04+Math.sin(t*0.3)*0.02,0.9,0.4);
+
+    // Yolk emissive pulse (like it's warm)
+    yolk.material.emissiveIntensity=0.3+Math.sin(t*2)*0.15;
+
+    // Update steam
+    const pos=steamGeo.attributes.position.array;
+    const ops=steamGeo.attributes.opacity.array;
+    for(let i=0;i<STEAM_COUNT;i++){
+      const d=steamData[i];
+      d.life+=0.005+Math.random()*0.006;
+      if(d.life>d.maxLife){
+        const ang=Math.random()*Math.PI*2, r=Math.random()*1.0;
+        d.x=Math.cos(ang)*r; d.y=0.72+floatY; d.z=Math.sin(ang)*r;
+        d.vy=0.007+Math.random()*0.013;
+        d.vx=(Math.random()-0.5)*0.003;
+        d.vz=(Math.random()-0.5)*0.003;
+        d.life=0;
+      }
+      d.wobble+=d.wobbleSpd;
+      d.x+=d.vx+Math.sin(d.wobble)*d.wobbleAmt;
+      d.y+=d.vy;
+      d.z+=d.vz+Math.cos(d.wobble)*d.wobbleAmt;
+      const lp=d.life/d.maxLife;
+      ops[i]=lp<0.18?(lp/0.18)*0.5:lp>0.6?(1-(lp-0.6)/0.4)*0.5:0.5;
+      pos[i*3]=d.x; pos[i*3+1]=d.y; pos[i*3+2]=d.z;
+    }
+    steamGeo.attributes.position.needsUpdate=true;
+    steamGeo.attributes.opacity.needsUpdate=true;
+
+    renderer.render(scene,camera);
+  })();
+
+  // Resize handler
+  window.addEventListener('resize',()=>{
+    W=wrap.clientWidth; H=wrap.clientHeight;
+    camera.aspect=W/H; camera.updateProjectionMatrix();
+    renderer.setSize(W,H);
+  });
+})();
+
+// ══ NAV SCROLL ══
+window.addEventListener('scroll',()=>{
+  document.getElementById('navbar').classList.toggle('scrolled',window.scrollY>60);
+});
+
+// ══ SCROLL REVEAL ══
+const revealObs=new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('visible');});},{threshold:0.1});
+document.querySelectorAll('.reveal,.reveal-left,.reveal-right').forEach(el=>revealObs.observe(el));
+
+// Stagger menu cards
+document.querySelectorAll('.menu-card').forEach((c,i)=>{c.style.cssText+=`opacity:0;transform:translateY(30px);transition:opacity 0.75s ${i*0.15}s,transform 0.75s ${i*0.15}s`;});
+new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting)document.querySelectorAll('.menu-card').forEach(c=>{c.style.opacity='1';c.style.transform='translateY(0)';});});},{threshold:0.1}).observe(document.querySelector('.menu-grid'));
+
+// Stagger specials
+document.querySelectorAll('.special-item').forEach((it,i)=>{it.style.cssText+=`opacity:0;transform:translateY(20px);transition:opacity 0.6s ${i*0.1}s,transform 0.6s ${i*0.1}s`;});
+new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting)document.querySelectorAll('.special-item').forEach(it=>{it.style.opacity='1';it.style.transform='translateY(0)';});});},{threshold:0.1}).observe(document.querySelector('.specials-grid'));
+</script>
+</body>
+</html>
